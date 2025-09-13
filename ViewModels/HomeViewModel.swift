@@ -19,28 +19,29 @@ final class HomeViewModel: ObservableObject {
 
     func loadNotes() {
         networkResult = .loading
-
         NotesService.shared.listNotes()
-            .handleEvents(receiveSubscription: { _ in
-                print("📝 Fetch notes…")
-            }, receiveOutput: { items in
-                print("📝 Got \(items.count) notes")
-            }, receiveCompletion: { comp in
-                if case .failure(let err) = comp {
-                    print("🛑 Notes error:", err.localizedDescription)
-                }
-            })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
-                if case .failure(let error) = completion {
-                    self?.networkResult = .error(error.localizedDescription)
+                if case .failure(let err) = completion {
+                    self?.networkResult = .error(err.localizedDescription)
                 }
             } receiveValue: { [weak self] items in
                 self?.notes = items
-                self?.networkResult = .success(items)  // ← موفق
+                self?.networkResult = .success(items)
             }
             .store(in: &cancellables)
     }
 
     func refreshNotes() { loadNotes() }
+
+    func delete(note: NoteDTO) {
+        let backup = notes
+        notes.removeAll { $0.id == note.id }
+        NotesService.shared.deleteNote(id: note.id)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] completion in
+                if case .failure = completion { self?.notes = backup }
+            } receiveValue: { _ in }
+            .store(in: &cancellables)
+    }
 }

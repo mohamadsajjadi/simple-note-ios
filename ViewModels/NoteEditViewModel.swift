@@ -3,11 +3,12 @@ import Combine
 
 final class NoteEditViewModel: ObservableObject {
     @Published var title: String = ""
-    @Published var descriptionText: String = ""   // بجای content
+    @Published var descriptionText: String = ""   // به‌جای content
     @Published var isSaving: Bool = false
+    @Published var isDeleting: Bool = false
     @Published var error: String?
 
-    private(set) var noteId: Int?  // ← Int
+    private(set) var noteId: Int?
     private var cancellables = Set<AnyCancellable>()
 
     init(note: NoteDTO? = nil) {
@@ -39,6 +40,27 @@ final class NoteEditViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] comp in
                 self?.isSaving = false
+                if case .failure(let e) = comp {
+                    self?.error = e.localizedDescription
+                    completion(false)
+                }
+            } receiveValue: { [weak self] note in
+                // اگر ساخت بود، id جدید را نگه می‌داریم که بتوانیم بلافاصله ادیت/حذف کنیم
+                self?.noteId = note.id
+                completion(true)
+            }
+            .store(in: &cancellables)
+    }
+
+    func delete(completion: @escaping (Bool) -> Void) {
+        guard let id = noteId else { completion(false); return }
+        isDeleting = true
+        error = nil
+
+        NotesService.shared.deleteNote(id: id)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] comp in
+                self?.isDeleting = false
                 if case .failure(let e) = comp {
                     self?.error = e.localizedDescription
                     completion(false)

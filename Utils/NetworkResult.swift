@@ -1,27 +1,3 @@
-//import Foundation
-//
-//// MARK: - Network Result
-//enum NetworkResult<T> {
-//    case idle
-//    case loading
-//    case success(T)
-//    case error(String)
-//}
-//
-//extension NetworkResult: Equatable where T: Equatable {
-//    static func == (lhs: NetworkResult<T>, rhs: NetworkResult<T>) -> Bool {
-//        switch (lhs, rhs) {
-//        case (.idle, .idle), (.loading, .loading):
-//            return true
-//        case (.success(let lhsValue), .success(let rhsValue)):
-//            return lhsValue == rhsValue
-//        case (.error(let lhsMessage), .error(let rhsMessage)):
-//            return lhsMessage == rhsMessage
-//        default:
-//            return false
-//        }
-//    }
-//}
 
 import Foundation
 

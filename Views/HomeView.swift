@@ -4,7 +4,6 @@ struct HomeView: View {
     @EnvironmentObject var homeViewModel: HomeViewModel
     @State private var showingAddNote = false
 
-    // رنگ‌های پس‌زمینه کارت‌ها
     private let noteColors: [Color] = [
         Color(red: 1.0, green: 0.98, blue: 0.77),
         Color(red: 1.0, green: 0.97, blue: 0.88),
@@ -22,8 +21,7 @@ struct HomeView: View {
 
                 // Search Bar
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundColor(.gray)
+                    Image(systemName: "magnifyingglass").foregroundColor(.gray)
                     TextField("Search...", text: $homeViewModel.searchText)
                         .textFieldStyle(PlainTextFieldStyle())
                         .textInputAutocapitalization(.never)
@@ -41,32 +39,15 @@ struct HomeView: View {
                         ProgressView("Loading notes…")
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    case .success:
+                    case .success(_):
                         if homeViewModel.filteredNotes.isEmpty {
-                            // Empty state
                             VStack(spacing: 16) {
-                                Image(systemName: "note.text")
-                                    .font(.system(size: 60))
-                                    .foregroundColor(.gray)
-
-                                Text("No notes yet")
-                                    .font(.title2)
-                                    .foregroundColor(.gray)
-
-                                Text("Tap the button below to create your first note")
-                                    .font(.body)
-                                    .foregroundColor(.secondary)
-                                    .multilineTextAlignment(.center)
-
-                                Button {
-                                    showingAddNote = true
-                                } label: {
-                                    Label("Create a Note", systemImage: "plus.circle.fill")
-                                }
-                                .buttonStyle(.borderedProminent)
+                                Image(systemName: "note.text").font(.system(size: 60)).foregroundColor(.gray)
+                                Text("No notes yet").font(.title2).foregroundColor(.gray)
+                                Text("Tap the + button to create your first note")
+                                    .font(.body).foregroundColor(.secondary).multilineTextAlignment(.center)
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .padding()
                         } else {
                             ScrollView {
                                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
@@ -78,35 +59,29 @@ struct HomeView: View {
                                             )
                                         }
                                         .buttonStyle(PlainButtonStyle())
+                                        // حذف سریع از Home (اختیاری)
+                                        .contextMenu {
+                                            Button(role: .destructive) {
+                                                homeViewModel.delete(note: note)
+                                            } label: {
+                                                Label("Delete", systemImage: "trash")
+                                            }
+                                        }
                                     }
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 8)
                             }
-                            .refreshable {
-                                homeViewModel.refreshNotes()
-                            }
+                            .refreshable { homeViewModel.refreshNotes() }
                         }
 
                     case .error(let message):
                         VStack(spacing: 16) {
-                            Image(systemName: "exclamationmark.triangle")
-                                .font(.system(size: 60))
-                                .foregroundColor(.red)
-
-                            Text("Error")
-                                .font(.title2)
-                                .foregroundColor(.red)
-
-                            Text(message)
-                                .font(.body)
-                                .foregroundColor(.secondary)
-                                .multilineTextAlignment(.center)
-
-                            Button("Retry") {
-                                homeViewModel.refreshNotes()
-                            }
-                            .buttonStyle(.borderedProminent)
+                            Image(systemName: "exclamationmark.triangle").font(.system(size: 60)).foregroundColor(.red)
+                            Text("Error").font(.title2).foregroundColor(.red)
+                            Text(message).font(.body).foregroundColor(.secondary).multilineTextAlignment(.center)
+                            Button("Retry") { homeViewModel.refreshNotes() }
+                                .buttonStyle(.borderedProminent)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding()
@@ -117,19 +92,16 @@ struct HomeView: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { showingAddNote = true } label: {
-                        Image(systemName: "plus")
-                    }
+                    Button { showingAddNote = true } label: { Image(systemName: "plus") }
                 }
             }
         }
-        // پس از ساخت نوت، لیست را تازه کن
         .sheet(isPresented: $showingAddNote, onDismiss: {
             homeViewModel.loadNotes()
         }) {
             NoteEditView(note: nil)
+                .environmentObject(homeViewModel) // برای رفرش بعد از Save/Delete
         }
-        // بارگذاری اولیه امن (فقط بار اول)
         .task {
             if case .idle = homeViewModel.networkResult {
                 homeViewModel.loadNotes()
@@ -138,7 +110,7 @@ struct HomeView: View {
     }
 }
 
-// کارت نمایشی با description
+// کارت نمایشی
 struct NoteCard: View {
     let note: NoteDTO
     let backgroundColor: Color
@@ -146,21 +118,17 @@ struct NoteCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(note.title)
-                .font(.headline)
-                .fontWeight(.semibold)
-                .lineLimit(2)
-                .foregroundColor(.primary)
+                .font(.headline).fontWeight(.semibold)
+                .lineLimit(2).foregroundColor(.primary)
 
             Text(note.description)
-                .font(.body)
-                .foregroundColor(.secondary)
+                .font(.body).foregroundColor(.secondary)
                 .lineLimit(3)
 
             Spacer()
 
             Text(note.formattedDate)
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .font(.caption).foregroundColor(.secondary)
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
