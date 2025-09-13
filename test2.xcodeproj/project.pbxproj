@@ -6,6 +6,25 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		E28CC6722E75FEDB00642DC9 /* NetworkResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC6712E75FE7A00642DC9 /* NetworkResult.swift */; };
+		E28CC6732E75FEE100642DC9 /* TokenStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC6702E75FE7300642DC9 /* TokenStorage.swift */; };
+		E28CC6742E75FEE500642DC9 /* NotesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC66F2E75FE6A00642DC9 /* NotesService.swift */; };
+		E28CC6752E75FEE800642DC9 /* AuthenticationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC66E2E75FE6200642DC9 /* AuthenticationManager.swift */; };
+		E28CC6762E75FEEC00642DC9 /* APIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC66D2E75FE5B00642DC9 /* APIService.swift */; };
+		E28CC6772E75FEEF00642DC9 /* NoteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC66C2E75FE5300642DC9 /* NoteModels.swift */; };
+		E28CC6782E75FEF400642DC9 /* AuthModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC66B2E75FE4D00642DC9 /* AuthModels.swift */; };
+		E28CC6792E75FEF900642DC9 /* HomeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC66A2E75FE4400642DC9 /* HomeViewModel.swift */; };
+		E28CC67A2E75FEFC00642DC9 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC6692E75FE3100642DC9 /* SettingsView.swift */; };
+		E28CC67B2E75FF0000642DC9 /* NoteEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC6682E75FE2A00642DC9 /* NoteEditView.swift */; };
+		E28CC67C2E75FF0200642DC9 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC6672E75FE2300642DC9 /* OnboardingView.swift */; };
+		E28CC67D2E75FF0500642DC9 /* RegisterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC6662E75FE1C00642DC9 /* RegisterView.swift */; };
+		E28CC67E2E75FF0900642DC9 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC6652E75FE1000642DC9 /* LoginView.swift */; };
+		E28CC67F2E75FF0C00642DC9 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC6632E75FDFB00642DC9 /* MainTabView.swift */; };
+		E28CC6802E75FF0F00642DC9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28CC6612E75FDE500642DC9 /* HomeView.swift */; };
+		E2A95F2C2E7608D800AE7BE9 /* NoteEditViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2A95F2B2E7608D700AE7BE9 /* NoteEditViewModel.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		E28CC6402E75FD0800642DC9 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -27,6 +46,22 @@
 		E28CC6322E75FD0600642DC9 /* test2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = test2.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E28CC63F2E75FD0800642DC9 /* test2Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = test2Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E28CC6492E75FD0800642DC9 /* test2UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = test2UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E28CC6612E75FDE500642DC9 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		E28CC6632E75FDFB00642DC9 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		E28CC6652E75FE1000642DC9 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		E28CC6662E75FE1C00642DC9 /* RegisterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterView.swift; sourceTree = "<group>"; };
+		E28CC6672E75FE2300642DC9 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		E28CC6682E75FE2A00642DC9 /* NoteEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditView.swift; sourceTree = "<group>"; };
+		E28CC6692E75FE3100642DC9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		E28CC66A2E75FE4400642DC9 /* HomeViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeViewModel.swift; sourceTree = "<group>"; };
+		E28CC66B2E75FE4D00642DC9 /* AuthModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthModels.swift; sourceTree = "<group>"; };
+		E28CC66C2E75FE5300642DC9 /* NoteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteModels.swift; sourceTree = "<group>"; };
+		E28CC66D2E75FE5B00642DC9 /* APIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIService.swift; sourceTree = "<group>"; };
+		E28CC66E2E75FE6200642DC9 /* AuthenticationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticationManager.swift; sourceTree = "<group>"; };
+		E28CC66F2E75FE6A00642DC9 /* NotesService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesService.swift; sourceTree = "<group>"; };
+		E28CC6702E75FE7300642DC9 /* TokenStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenStorage.swift; sourceTree = "<group>"; };
+		E28CC6712E75FE7A00642DC9 /* NetworkResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkResult.swift; sourceTree = "<group>"; };
+		E2A95F2B2E7608D700AE7BE9 /* NoteEditViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditViewModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -75,6 +110,11 @@
 		E28CC6292E75FD0600642DC9 = {
 			isa = PBXGroup;
 			children = (
+				E28CC6602E75FD9A00642DC9 /* Utils */,
+				E28CC65F2E75FD9300642DC9 /* Services */,
+				E28CC65E2E75FD8D00642DC9 /* Models */,
+				E28CC65D2E75FD8600642DC9 /* ViewModels */,
+				E28CC65C2E75FD7700642DC9 /* Views */,
 				E28CC6342E75FD0600642DC9 /* test2 */,
 				E28CC6422E75FD0800642DC9 /* test2Tests */,
 				E28CC64C2E75FD0800642DC9 /* test2UITests */,
@@ -90,6 +130,57 @@
 				E28CC6492E75FD0800642DC9 /* test2UITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		E28CC65C2E75FD7700642DC9 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				E28CC6692E75FE3100642DC9 /* SettingsView.swift */,
+				E28CC6682E75FE2A00642DC9 /* NoteEditView.swift */,
+				E28CC6672E75FE2300642DC9 /* OnboardingView.swift */,
+				E28CC6662E75FE1C00642DC9 /* RegisterView.swift */,
+				E28CC6652E75FE1000642DC9 /* LoginView.swift */,
+				E28CC6632E75FDFB00642DC9 /* MainTabView.swift */,
+				E28CC6612E75FDE500642DC9 /* HomeView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		E28CC65D2E75FD8600642DC9 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				E2A95F2B2E7608D700AE7BE9 /* NoteEditViewModel.swift */,
+				E28CC66A2E75FE4400642DC9 /* HomeViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		E28CC65E2E75FD8D00642DC9 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				E28CC66C2E75FE5300642DC9 /* NoteModels.swift */,
+				E28CC66B2E75FE4D00642DC9 /* AuthModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		E28CC65F2E75FD9300642DC9 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				E28CC6702E75FE7300642DC9 /* TokenStorage.swift */,
+				E28CC66F2E75FE6A00642DC9 /* NotesService.swift */,
+				E28CC66E2E75FE6200642DC9 /* AuthenticationManager.swift */,
+				E28CC66D2E75FE5B00642DC9 /* APIService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		E28CC6602E75FD9A00642DC9 /* Utils */ = {
+			isa = PBXGroup;
+			children = (
+				E28CC6712E75FE7A00642DC9 /* NetworkResult.swift */,
+			);
+			path = Utils;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -236,6 +327,22 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E28CC67B2E75FF0000642DC9 /* NoteEditView.swift in Sources */,
+				E28CC6722E75FEDB00642DC9 /* NetworkResult.swift in Sources */,
+				E28CC6782E75FEF400642DC9 /* AuthModels.swift in Sources */,
+				E28CC67F2E75FF0C00642DC9 /* MainTabView.swift in Sources */,
+				E28CC67E2E75FF0900642DC9 /* LoginView.swift in Sources */,
+				E28CC6802E75FF0F00642DC9 /* HomeView.swift in Sources */,
+				E28CC67D2E75FF0500642DC9 /* RegisterView.swift in Sources */,
+				E28CC6762E75FEEC00642DC9 /* APIService.swift in Sources */,
+				E28CC6792E75FEF900642DC9 /* HomeViewModel.swift in Sources */,
+				E28CC6752E75FEE800642DC9 /* AuthenticationManager.swift in Sources */,
+				E28CC6772E75FEEF00642DC9 /* NoteModels.swift in Sources */,
+				E28CC6742E75FEE500642DC9 /* NotesService.swift in Sources */,
+				E28CC6732E75FEE100642DC9 /* TokenStorage.swift in Sources */,
+				E28CC67C2E75FF0200642DC9 /* OnboardingView.swift in Sources */,
+				E2A95F2C2E7608D800AE7BE9 /* NoteEditViewModel.swift in Sources */,
+				E28CC67A2E75FEFC00642DC9 /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
