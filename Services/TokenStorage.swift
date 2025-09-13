@@ -1,75 +1,37 @@
-//import Foundation
-//
-//// MARK: - Token Storage
-//class TokenStorage: ObservableObject {
-//    static let shared = TokenStorage()
-//    
-//    private let accessTokenKey = "access_token"
-//    private let refreshTokenKey = "refresh_token"
-//    
-//    @Published var isAuthenticated = false
-//    
-//    private init() {
-//        checkAuthenticationStatus()
-//    }
-//    
-//    func saveTokens(access: String, refresh: String) {
-//        UserDefaults.standard.set(access, forKey: accessTokenKey)
-//        UserDefaults.standard.set(refresh, forKey: refreshTokenKey)
-//        isAuthenticated = true
-//    }
-//    
-//    func getAccessToken() -> String? {
-//        return UserDefaults.standard.string(forKey: accessTokenKey)
-//    }
-//    
-//    func getRefreshToken() -> String? {
-//        return UserDefaults.standard.string(forKey: refreshTokenKey)
-//    }
-//    
-//    func clearTokens() {
-//        UserDefaults.standard.removeObject(forKey: accessTokenKey)
-//        UserDefaults.standard.removeObject(forKey: refreshTokenKey)
-//        isAuthenticated = false
-//    }
-//    
-//    private func checkAuthenticationStatus() {
-//        isAuthenticated = getAccessToken() != nil
-//    }
-//}
-
 import Foundation
 import Combine
 
 final class TokenStorage: ObservableObject {
     static let shared = TokenStorage()
 
-    private let accessTokenKey = "access_token"
-    private let refreshTokenKey = "refresh_token"
-
-    @Published var isAuthenticated: Bool = false
+    @Published private(set) var accessToken: String?
+    @Published private(set) var refreshToken: String?
+    @Published private(set) var isAuthenticated: Bool = false
 
     private init() {
-        isAuthenticated = getAccessToken() != nil
+        // اگر از Keychain/UserDefaults می‌خوانی، اینجا لود کن
+        self.isAuthenticated = !(accessToken ?? "").isEmpty || !(refreshToken ?? "").isEmpty
     }
 
+    // ذخیره هر دو توکن (بعد از لاگین)
     func saveTokens(access: String, refresh: String) {
-        UserDefaults.standard.set(access, forKey: accessTokenKey)
-        UserDefaults.standard.set(refresh, forKey: refreshTokenKey)
-        isAuthenticated = true
+        self.accessToken = access
+        self.refreshToken = refresh
+        self.isAuthenticated = true
+        // در صورت نیاز: ذخیره در Keychain
     }
 
-    func getAccessToken() -> String? {
-        UserDefaults.standard.string(forKey: accessTokenKey)
+    // وقتی فقط access جدید می‌گیری (refresh)
+    func saveAccess(_ access: String) {
+        self.accessToken = access
+        self.isAuthenticated = !(access.isEmpty) || !(refreshToken ?? "").isEmpty
     }
 
-    func getRefreshToken() -> String? {
-        UserDefaults.standard.string(forKey: refreshTokenKey)
-    }
-
+    // خروج از حساب
     func clearTokens() {
-        UserDefaults.standard.removeObject(forKey: accessTokenKey)
-        UserDefaults.standard.removeObject(forKey: refreshTokenKey)
+        accessToken = nil
+        refreshToken = nil
         isAuthenticated = false
+        // Keychain را هم پاک کن اگر استفاده می‌کنی
     }
 }

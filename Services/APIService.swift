@@ -1,113 +1,119 @@
 // APIService.swift
 import Foundation
 import Combine
-import os
 
-/// لاگر ساخت‌یافته برای شبکه
-private let netLog = Logger(subsystem: "com.your.bundle", category: "network")
+/// برای دیکد کردن پاسخ‌های خالی 204
+private struct EmptyOK: Decodable {}
 
-final class APIService: ObservableObject {
+final class APIService {
     static let shared = APIService()
     private init() {}
 
-    // TODO: اگر مسیر پایه فرق دارد، این را عوض کن
-    private let baseURL = "https://simple.darkube.app/api"
-    private let session = URLSession.shared
+    private let baseURL = URL(string: "https://simple.darkube.app/api")!
+    private let tokenStorage = TokenStorage.shared
 
-    /// متد عمومی برای همه‌ی درخواست‌ها + لاگ کامل
     func request<T: Decodable>(_ endpoint: APIEndpoint, responseType: T.Type) -> AnyPublisher<T, Error> {
-        guard let url = URL(string: baseURL + endpoint.path) else {
-            return Fail(error: APIError.invalidURL).eraseToAnyPublisher()
-        }
-
+        let url = baseURL.appendingPathComponent(endpoint.path)
         var req = URLRequest(url: url)
         req.httpMethod = endpoint.method
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        if endpoint.requiresAuth, let token = TokenStorage.shared.getAccessToken() {
+        // Authorization اگر لازم است
+        if endpoint.requiresAuth, let token = tokenStorage.accessToken, !token.isEmpty {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
+
+        // Body
         if let body = endpoint.bodyData {
             req.httpBody = body
         }
 
-        // ⬅️ قبل از ارسال: URL/متد/هدرها/بادی
-        if let body = req.httpBody, let bodyStr = String(data: body, encoding: .utf8), !bodyStr.isEmpty {
-            netLog.debug("➡️ \(req.httpMethod ?? "?") \(req.url!.absoluteString) body=\(bodyStr, privacy: .public)")
+        // Logging
+        if let body = req.httpBody, let s = String(data: body, encoding: .utf8) {
+            print("➡️ \(req.httpMethod ?? "") \(url.absoluteString) body=\(s)")
         } else {
-            netLog.debug("➡️ \(req.httpMethod ?? "?") \(req.url!.absoluteString)")
+            print("➡️ \(req.httpMethod ?? "") \(url.absoluteString)")
         }
 
-        let decoder = JSONDecoder()
-        // اگر تاریخ‌ها ISO8601 هستند، این خط را باز کن:
-        // decoder.dateDecodingStrategy = .iso8601
-
-        return session.dataTaskPublisher(for: req)
-            // لاگ پاسخ خام + کد وضعیت
-            .handleEvents(receiveOutput: { output in
-                let code = (output.response as? HTTPURLResponse)?.statusCode ?? -1
-                if let s = String(data: output.data, encoding: .utf8), !s.isEmpty {
-                    netLog.debug("⬅️ [\(code)] \(req.url!.lastPathComponent): \(s, privacy: .public)")
-                } else {
-                    netLog.debug("⬅️ [\(code)] \(req.url!.lastPathComponent): <no body>")
-                }
-            })
-            // نگاشت خطاهای HTTP
-            .tryMap { output in
-                guard let resp = output.response as? HTTPURLResponse else {
+        return URLSession.shared.dataTaskPublisher(for: req)
+            .tryMap { output -> Data in
+                guard let http = output.response as? HTTPURLResponse else {
                     throw APIError.noData
                 }
-                guard 200..<300 ~= resp.statusCode else {
-                    throw APIError.requestFailed(resp.statusCode)
+                let status = http.statusCode
+                let text = String(data: output.data, encoding: .utf8) ?? "<empty>"
+                print("⬅️ [\(status)] \(self.endpointName(endpoint)): \(text)")
+
+                // موفقیت
+                if (200..<300).contains(status) {
+                    // 204: بدنه ندارد؛ برای دیکود کردن، یک JSON خالی بدهیم
+                    return output.data.isEmpty ? Data("{}".utf8) : output.data
                 }
-                return output.data
+
+                throw APIError.requestFailed(status)
             }
-            // تحملِ بدنه‌ی خالی برای بعضی ریسپانس‌ها (مثل 201 بدون JSON)
-            .tryMap { data -> Data in
-                if data.isEmpty {
-                    // اگر مدلِ مقصد T بدنه نمی‌خواهد، می‌شود یک JSON خالی ایمن ساخت.
-                    // برای مثال BaseResponse: {"detail":null}
-                    if T.self == BaseResponse.self {
-                        let stub = try JSONEncoder().encode(BaseResponse(detail: nil))
-                        return stub
-                    }
+            .decode(type: T.self, decoder: JSONDecoder())
+            .mapError { err -> Error in
+                if case let DecodingError.dataCorrupted(ctx) = err {
+                    print("🛑 DecodingError.dataCorrupted: \(ctx.debugDescription)")
+                    return APIError.decodingFailed
                 }
-                return data
+                if case let DecodingError.keyNotFound(key, _) = err {
+                    print("🛑 DecodingError.keyNotFound: \(key.stringValue)")
+                    return APIError.decodingFailed
+                }
+                if case let DecodingError.typeMismatch(_, ctx) = err {
+                    print("🛑 DecodingError.typeMismatch: \(ctx.debugDescription)")
+                    return APIError.decodingFailed
+                }
+                if case let DecodingError.valueNotFound(_, ctx) = err {
+                    print("🛑 DecodingError.valueNotFound: \(ctx.debugDescription)")
+                    return APIError.decodingFailed
+                }
+                return err
             }
-            .decode(type: T.self, decoder: decoder)
             .eraseToAnyPublisher()
+    }
+
+    private func endpointName(_ e: APIEndpoint) -> String {
+        switch e {
+        case .login: return "login"
+        case .register: return "register"
+        case .refreshToken: return "refresh"
+        case .changePassword: return "change-password"
+        case .getUserProfile: return "userinfo"
+        case .getNotes: return "notes"
+        case .createNote: return "notes-create"
+        case .updateNote: return "note-update"
+        case .deleteNote: return "note-delete"
+        }
     }
 }
 
+
+import Foundation
+
+// همهٔ اندپوینت‌هایی که استفاده می‌کنیم
 enum APIEndpoint {
-    case login(LoginRequest)                    // POST /auth/token/
-    case register(RegisterRequest)              // POST /auth/register/
-    case changePassword(ChangePasswordRequest)  // POST /auth/change-password/
-    case refreshToken(RefreshTokenRequest)      // POST /auth/token/refresh/
-    case getUserProfile                         // GET  /auth/userinfo/
+    // Auth
+    case login(LoginRequest)
+    case register(RegisterRequest)
+    case refreshToken(RefreshTokenRequest)
+    case changePassword(ChangePasswordRequest)
+    case getUserProfile
 
-    case getNotes                               // GET  /notes/
-    case createNote(NoteCreateRequest)          // POST /notes/
-    case updateNote(String, NoteUpdateRequest)  // PATCH /notes/{id}/
-    case deleteNote(String)                     // DELETE /notes/{id}/
+    // Notes
+    case getNotes
+    case createNote(NoteCreateRequest)
+    case updateNote(String, NoteUpdateRequest)   // id به صورت String
+    case deleteNote(String)
+}
 
-    var path: String {
-        switch self {
-        case .login:                 return "/auth/token/"
-        case .register:              return "/auth/register/"
-        case .changePassword:        return "/auth/change-password/"
-        case .refreshToken:          return "/auth/token/refresh/"
-        case .getUserProfile:        return "/auth/userinfo/"
-        case .getNotes:              return "/notes/"
-        case .createNote:            return "/notes/"
-        case .updateNote(let id, _): return "/notes/\(id)/"
-        case .deleteNote(let id):    return "/notes/\(id)/"
-        }
-    }
-
+extension APIEndpoint {
     var method: String {
         switch self {
-        case .login, .register, .changePassword, .refreshToken, .createNote:
+        case .login, .register, .refreshToken, .changePassword, .createNote:
             return "POST"
         case .getUserProfile, .getNotes:
             return "GET"
@@ -118,25 +124,45 @@ enum APIEndpoint {
         }
     }
 
-    var requiresAuth: Bool {
+    var path: String {
         switch self {
-        case .getUserProfile, .getNotes, .createNote, .updateNote, .deleteNote, .changePassword:
-            return true
-        default:
-            return false
+        // Auth
+        case .login:                 return "/auth/token/"
+        case .register:              return "/auth/register/"
+        case .refreshToken:          return "/auth/token/refresh/"
+        case .changePassword:        return "/auth/change-password/"
+        case .getUserProfile:        return "/auth/userinfo/"
+
+        // Notes
+        case .getNotes:              return "/notes/"
+        case .createNote:            return "/notes/"
+        case .updateNote(let id, _): return "/notes/\(id)/"
+        case .deleteNote(let id):    return "/notes/\(id)/"
         }
     }
 
-    var bodyData: Data? {
-        let encoder = JSONEncoder()
+    /// آیا این درخواست هدر Authorization لازم دارد؟
+    var requiresAuth: Bool {
         switch self {
-        case .login(let body):            return try? encoder.encode(body)
-        case .register(let body):         return try? encoder.encode(body)
-        case .changePassword(let body):   return try? encoder.encode(body)
-        case .refreshToken(let body):     return try? encoder.encode(body)
-        case .createNote(let body):       return try? encoder.encode(body)
-        case .updateNote(_, let body):    return try? encoder.encode(body)
-        default:                          return nil
+        case .login, .register, .refreshToken:
+            return false
+        default:
+            return true
+        }
+    }
+
+    /// بدنهٔ JSON (اگر داشته باشد)
+    var bodyData: Data? {
+        let enc = JSONEncoder()
+        switch self {
+        case .login(let b):           return try? enc.encode(b)
+        case .register(let b):        return try? enc.encode(b)
+        case .refreshToken(let b):    return try? enc.encode(b)
+        case .changePassword(let b):  return try? enc.encode(b)
+        case .createNote(let b):      return try? enc.encode(b)
+        case .updateNote(_, let b):   return try? enc.encode(b)
+        default:
+            return nil
         }
     }
 }

@@ -20,6 +20,7 @@ final class AuthenticationManager: ObservableObject {
         }
     }
 
+    // MARK: - Login / Register
     func login(username: String, password: String) -> AnyPublisher<Bool, Error> {
         let req = LoginRequest(username: username, password: password)
         return apiService.request(.login(req), responseType: AuthResponse.self)
@@ -30,7 +31,6 @@ final class AuthenticationManager: ObservableObject {
             .eraseToAnyPublisher()
     }
 
-    // Register -> سپس login (چون /auth/register/ معمولاً توکن نمی‌دهد)
     func register(firstName: String,
                   lastName: String,
                   username: String,
@@ -41,7 +41,6 @@ final class AuthenticationManager: ObservableObject {
                                   username: username,
                                   email: email,
                                   password: password)
-
         return apiService.request(.register(req), responseType: BaseResponse.self)
             .flatMap { [weak self] _ -> AnyPublisher<Bool, Error> in
                 guard let self else {
@@ -52,25 +51,38 @@ final class AuthenticationManager: ObservableObject {
             .eraseToAnyPublisher()
     }
 
-    func changePassword(oldPassword: String, newPassword: String) -> AnyPublisher<Bool, Error> {
-        let req = ChangePasswordRequest(old_password: oldPassword, new_password: newPassword)
-        return apiService.request(.changePassword(req), responseType: BaseResponse.self)
-            .map { _ in true }
-            .eraseToAnyPublisher()
-    }
-
     func loadUserProfile() {
         apiService.request(.getUserProfile, responseType: UserProfileResponse.self)
             .receive(on: DispatchQueue.main)
-            .sink(
-                receiveCompletion: { _ in },
-                receiveValue: { [weak self] user in self?.currentUser = user }
-            )
+            .sink(receiveCompletion: { _ in },
+                  receiveValue: { [weak self] user in
+                      self?.currentUser = user
+                  })
             .store(in: &cancellables)
     }
 
     func logout() {
         tokenStorage.clearTokens()
         currentUser = nil
+    }
+
+    // MARK: - Change Password
+
+    /// اعتبارسنجی سادهٔ رمز جدید
+    func validateNewPassword(_ newPassword: String, confirm: String) -> String? {
+        if newPassword.isEmpty || confirm.isEmpty { return "Fields cannot be empty" }
+        if newPassword != confirm { return "New passwords do not match" }
+        if newPassword.count < 8 { return "Password must be at least 8 characters" }
+        return nil
+    }
+
+    /// تغییر رمز: از BaseResponse استفاده می‌کنیم تا نیاز به EmptyOK نباشد.
+    /// اگر سرور 204 بدهد، APIService برای دیکود کردن یک `{}` برمی‌گرداند و اینجا با موفقیت map می‌کنیم.
+    func changePassword(oldPassword: String, newPassword: String) -> AnyPublisher<Bool, Error> {
+        let body = ChangePasswordRequest(old_password: oldPassword, new_password: newPassword)
+
+        return apiService.request(.changePassword(body), responseType: BaseResponse.self)
+            .map { _ in true }                  // صرف‌نظر از بدنه، موفقیت
+            .eraseToAnyPublisher()
     }
 }

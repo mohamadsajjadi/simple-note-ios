@@ -1,115 +1,104 @@
 import SwiftUI
 import Combine
 
-// MARK: - Settings View
+import SwiftUI
+import Combine
+
 struct SettingsView: View {
     @EnvironmentObject var authManager: AuthenticationManager
-    @State private var showingChangePassword = false
-    @State private var showingLogoutAlert = false
-    @State private var showingForgotPassword = false
-    
+
+    @State private var oldPassword = ""
+    @State private var newPassword = ""
+    @State private var confirmNewPassword = ""
+
+    @State private var isChanging = false
+    @State private var errorMessage: String?
+    @State private var successMessage: String?
+
+    @State private var changeCancellable: AnyCancellable?
+
     var body: some View {
         NavigationView {
-            List {
-                // User Profile Section
-                if let user = authManager.currentUser {
-                    Section {
+            Form {
+                Section(header: Text("Change Password")) {
+                    SecureField("Current Password", text: $oldPassword)
+                        .textContentType(.password)
+
+                    SecureField("New Password", text: $newPassword)
+                        .textContentType(.newPassword)
+
+                    SecureField("Confirm New Password", text: $confirmNewPassword)
+                        .textContentType(.newPassword)
+
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .foregroundColor(.red)
+                            .font(.caption)
+                    }
+                    if let successMessage {
+                        Text(successMessage)
+                            .foregroundColor(.green)
+                            .font(.caption)
+                    }
+
+                    Button(action: submitChange) {
                         HStack {
-                            Image(systemName: "person.circle.fill")
-                                .font(.system(size: 50))
-                                .foregroundColor(.blue)
-                            
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("\(user.first_name) \(user.last_name)")
-                                    .font(.headline)
-                                
-                                Text("@\(user.username)")
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                                
-                                Text(user.email)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                            
+                            Text(isChanging ? "Changing..." : "Change Password")
+                                .foregroundColor(.white)
                             Spacer()
+                            Image(systemName: "arrow.right")
+                                .foregroundColor(.white)
                         }
-                        .padding(.vertical, 8)
+                        .padding()
+                        .frame(maxWidth: .infinity)
+                        .background(Color.primary)
+                        .cornerRadius(10)
                     }
+                    .disabled(isChanging)
                 }
-                
-                // Account Section
-                Section("Account") {
-                    Button(action: { showingChangePassword = true }) {
-                        HStack {
-                            Image(systemName: "key")
-                                .foregroundColor(.blue)
-                            Text("Change Password")
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .foregroundColor(.gray)
-                                .font(.caption)
-                        }
-                    }
-                    .foregroundColor(.primary)
-                    
-                    Button(action: { showingForgotPassword = true }) {
-                        HStack {
-                            Image(systemName: "questionmark.circle")
-                                .foregroundColor(.orange)
-                            Text("Forgot Password")
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .foregroundColor(.gray)
-                                .font(.caption)
-                        }
-                    }
-                    .foregroundColor(.primary)
-                }
-                
-                // App Section
-                Section("App") {
-                    HStack {
-                        Image(systemName: "info.circle")
-                            .foregroundColor(.blue)
-                        Text("Version")
-                        Spacer()
-                        Text("1.0.0")
-                            .foregroundColor(.secondary)
-                    }
-                }
-                
-                // Danger Section
+
                 Section {
-                    Button(action: { showingLogoutAlert = true }) {
-                        HStack {
-                            Image(systemName: "rectangle.portrait.and.arrow.right")
-                                .foregroundColor(.red)
-                            Text("Logout")
-                            Spacer()
-                        }
+                    Button(role: .destructive) {
+                        authManager.logout()
+                    } label: {
+                        Text("Log Out")
                     }
-                    .foregroundColor(.red)
                 }
             }
             .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.large)
-        }
-        .sheet(isPresented: $showingChangePassword) {
-            ChangePasswordView()
-        }
-        .sheet(isPresented: $showingForgotPassword) {
-            ForgotPasswordView()
-        }
-        .alert("Logout", isPresented: $showingLogoutAlert) {
-            Button("Cancel", role: .cancel) { }
-            Button("Logout", role: .destructive) {
-                authManager.logout()
-            }
-        } message: {
-            Text("Are you sure you want to logout?")
         }
     }
+
+    private func submitChange() {
+        errorMessage = nil
+        successMessage = nil
+
+        if let err = authManager.validateNewPassword(newPassword, confirm: confirmNewPassword) {
+            errorMessage = err
+            return
+        }
+
+        isChanging = true
+
+        changeCancellable = authManager
+            .changePassword(oldPassword: oldPassword, newPassword: newPassword)
+            .receive(on: DispatchQueue.main)
+            .sink { completion in
+                isChanging = false
+                if case .failure(let err) = completion {
+                    errorMessage = err.localizedDescription
+                }
+            } receiveValue: { _ in
+                successMessage = "Password updated successfully."
+                oldPassword = ""
+                newPassword = ""
+                confirmNewPassword = ""
+            }
+    }
+}
+
+#Preview {
+    SettingsView().environmentObject(AuthenticationManager())
 }
 
 // MARK: - Change Password View
