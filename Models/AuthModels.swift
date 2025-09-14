@@ -79,7 +79,7 @@ struct AuthResponse: Codable {
 struct BaseResponse: Codable { let detail: String? }
 
 struct UserProfileResponse: Codable {
-    let id: String
+    let id: Int
     let email: String
     let username: String
     let first_name: String

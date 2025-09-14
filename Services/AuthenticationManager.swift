@@ -4,6 +4,7 @@ import Combine
 final class AuthenticationManager: ObservableObject {
     @Published var isAuthenticated: Bool = false
     @Published var currentUser: UserProfileResponse?
+    @Published var isLoadingProfile: Bool = false
 
     private let apiService = APIService.shared
     private let tokenStorage = TokenStorage.shared
@@ -26,6 +27,8 @@ final class AuthenticationManager: ObservableObject {
         return apiService.request(.login(req), responseType: AuthResponse.self)
             .map { [weak self] auth in
                 self?.tokenStorage.saveTokens(access: auth.access, refresh: auth.refresh)
+                // بعد از لاگین موفق، اطلاعات کاربر را بارگذاری کنیم
+                self?.loadUserProfile()
                 return true
             }
             .eraseToAnyPublisher()
@@ -51,24 +54,37 @@ final class AuthenticationManager: ObservableObject {
             .eraseToAnyPublisher()
     }
 
+    // MARK: - Load User Profile
     func loadUserProfile() {
+        // اگر در حال بارگذاری است، درخواست جدید نفرستیم
+        guard !isLoadingProfile else { return }
+        
+        isLoadingProfile = true
+        
         apiService.request(.getUserProfile, responseType: UserProfileResponse.self)
             .receive(on: DispatchQueue.main)
-            .sink(receiveCompletion: { _ in },
-                  receiveValue: { [weak self] user in
-                      self?.currentUser = user
-                  })
+            .sink(receiveCompletion: { [weak self] completion in
+                self?.isLoadingProfile = false
+                if case .failure(let error) = completion {
+                    print("❌ Failed to load user profile: \(error.localizedDescription)")
+                    // در صورت خطا، currentUser را nil نکنیم تا اگر قبلاً داده‌ای داشتیم، نمایش داده شود
+                }
+            }, receiveValue: { [weak self] user in
+                self?.currentUser = user
+                print("✅ User profile loaded: \(user.username)")
+            })
             .store(in: &cancellables)
     }
 
     func logout() {
         tokenStorage.clearTokens()
         currentUser = nil
+        isLoadingProfile = false
     }
 
     // MARK: - Change Password
 
-    /// اعتبارسنجی سادهٔ رمز جدید
+    /// اعتبارسنجی ساده‌ی رمز جدید
     func validateNewPassword(_ newPassword: String, confirm: String) -> String? {
         if newPassword.isEmpty || confirm.isEmpty { return "Fields cannot be empty" }
         if newPassword != confirm { return "New passwords do not match" }

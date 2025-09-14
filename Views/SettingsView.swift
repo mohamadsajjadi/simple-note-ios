@@ -5,6 +5,7 @@ import Combine
 struct SettingsView: View {
     @EnvironmentObject var authManager: AuthenticationManager
     @State private var showChangePassword = false
+    @State private var isLoadingProfile = false
 
     var body: some View {
         NavigationView {
@@ -30,26 +31,23 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 8)
 
-                        // Change Password Button
-                        Button {
-                            showChangePassword = true
-                        } label: {
-                            Label("Change Password", systemImage: "lock.rotation")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(Color.accentColor)
-                                )
-                                .foregroundColor(.white)
-                                .shadow(color: .black.opacity(0.15), radius: 10, x: 0, y: 6)
-                        }
-                        .padding(.horizontal, 20)
-
-                        // Account / Logout
+                        // User Profile Section
                         VStack(spacing: 12) {
-                            if let u = authManager.currentUser {
+                            if isLoadingProfile {
+                                HStack {
+                                    ProgressView()
+                                        .scaleEffect(0.8)
+                                    Text("Loading profile...")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .padding(18)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .fill(Color(.secondarySystemBackground))
+                                )
+                                .padding(.horizontal, 20)
+                            } else if let user = authManager.currentUser {
                                 HStack(spacing: 12) {
                                     ZStack {
                                         Circle().fill(.blue.opacity(0.15))
@@ -58,14 +56,30 @@ struct SettingsView: View {
                                     }
                                     .frame(width: 40, height: 40)
 
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(u.username).font(.headline)
-                                        // u.email دیگر optional نیست -> از ?? استفاده نکن
-                                        Text(u.email.isEmpty ? "—" : u.email)
-                                            .font(.subheadline)
-                                            .foregroundStyle(.secondary)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        // Username
+                                        HStack {
+                                            Text("Username:")
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                            Text(user.username)
+                                                .font(.headline)
+                                                .foregroundStyle(.primary)
+                                        }
+                                        
+                                        // Email
+                                        HStack {
+                                            Text("Email:")
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                            Text(user.email.isEmpty ? "—" : user.email)
+                                                .font(.subheadline)
+                                                .foregroundStyle(.primary)
+                                        }
                                     }
+                                    
                                     Spacer()
+                                    
                                     Capsule()
                                         .fill(authManager.isAuthenticated ? .green.opacity(0.2) : .red.opacity(0.2))
                                         .overlay(
@@ -82,22 +96,92 @@ struct SettingsView: View {
                                         .fill(Color(.secondarySystemBackground))
                                 )
                                 .padding(.horizontal, 20)
+                            } else {
+                                // Profile not loaded yet
+                                HStack {
+                                    Image(systemName: "exclamationmark.triangle")
+                                        .foregroundStyle(.orange)
+                                    Text("Profile not loaded")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    Button("Retry") {
+                                        loadUserProfile()
+                                    }
+                                    .font(.caption)
+                                    .buttonStyle(.bordered)
+                                }
+                                .padding(18)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .fill(Color(.secondarySystemBackground))
+                                )
+                                .padding(.horizontal, 20)
                             }
-
-                            Button(role: .destructive) {
-                                Haptics.error()
-                                authManager.logout()
-                            } label: {
-                                Label("Log Out", systemImage: "rectangle.portrait.and.arrow.right")
-                                    .font(.headline)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 12)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.red)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .padding(.horizontal, 20)
                         }
+
+                        // Change Password Button
+                        Button {
+                            showChangePassword = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "lock.rotation")
+                                    .foregroundColor(.white)
+                                    .frame(width: 20)
+                                
+                                Text("Change Password")
+                                    .font(.system(size: 16, weight: .semibold))
+                                
+                                Spacer()
+                                
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.white.opacity(0.7))
+                                    .font(.system(size: 14, weight: .medium))
+                            }
+                            .padding(.vertical, 16)
+                            .padding(.horizontal, 20)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color.blue, Color.blue.opacity(0.8)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .foregroundColor(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .shadow(color: .blue.opacity(0.3), radius: 8, x: 0, y: 4)
+                        }
+                        .padding(.horizontal, 20)
+
+                        // Logout Button
+                        Button(role: .destructive) {
+                            Haptics.error()
+                            authManager.logout()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "rectangle.portrait.and.arrow.right")
+                                    .foregroundColor(.white)
+                                    .frame(width: 20)
+                                
+                                Text("Log Out")
+                                    .font(.system(size: 16, weight: .semibold))
+                                
+                                Spacer()
+                            }
+                            .padding(.vertical, 16)
+                            .padding(.horizontal, 20)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color.red, Color.red.opacity(0.8)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .foregroundColor(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .shadow(color: .red.opacity(0.3), radius: 8, x: 0, y: 4)
+                        }
+                        .padding(.horizontal, 20)
                     }
                     .padding(.bottom, 40)
                 }
@@ -107,6 +191,25 @@ struct SettingsView: View {
                 ChangePasswordView()
                     .environmentObject(authManager)
             }
+            .onAppear {
+                loadUserProfile()
+            }
+            .refreshable {
+                loadUserProfile()
+            }
+        }
+    }
+    
+    private func loadUserProfile() {
+        // اگر اطلاعات کاربر قبلاً لود شده، نیازی نیست دوباره درخواست بفرستیم
+        guard authManager.currentUser == nil else { return }
+        
+        isLoadingProfile = true
+        authManager.loadUserProfile()
+        
+        // بعد از 2 ثانیه، loading را متوقف کنیم (در صورتی که هنوز loading باشد)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+            isLoadingProfile = false
         }
     }
 }
@@ -129,7 +232,7 @@ struct ChangePasswordView: View {
     @State private var errorMessage: String?
     @State private var successMessage: String?
 
-    // Set محلی برای نگه‌داری سابسکریپشن‌ها (قابل‌تغییر برای View)
+    // Set محلی برای نگه‌داری ساবسکریپشن‌ها (قابل‌تغییر برای View)
     @State private var bag = Set<AnyCancellable>()
 
     @FocusState private var focused: Field?
